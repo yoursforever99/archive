@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专属画廊</title>
+    <style>
+        /* --- 变量与基础样式 --- */
+        :root {
+            --primary-color: #2d5a27;
+            --accent-color: #ffb7c5;
+            --accent-color-rgb: 255, 183, 197;
+            --bg-overlay-color: rgba(255, 255, 255, 0.85);
+            --text-color: #333;
+            --border-color: #eee;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'PingFang SC', sans-serif;
+            color: var(--text-color);
+            background-color: #f5f5f5;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: var(--bg-overlay-color);
+            min-height: 100vh;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .paro-header {
+            text-align: center;
+            padding: 30px 0;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        /* --- 字体排版 --- */
+        #gallery-title,
+        .card-title {
+            font-family: "Songti SC", "PingFang SC", "Microsoft YaHei", serif !important;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+        }
+
+        .card-description {
+            font-family: "Songti SC", "Hiragino Mincho ProN", "Yu Mincho", "SimSun", serif !important;
+        }
+
+        #gallery-subtitle,
+        .toggle-btn,
+        .toggle-option {
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
+        }
+
+        #gallery-title {
+            font-size: 2.5em;
+            color: var(--primary-color);
+            margin: 0 0 10px 0;
+        }
+
+        #gallery-subtitle {
+            font-size: 16px;
+            color: rgba(0, 0, 0, 0.4) !important;
+            margin-top: 5px;
+        }
+
+        /* --- 控制栏 --- */
+        .controls-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: #fff;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .toggle-btn {
+            background: #f0f0f0;
+            border: 1px solid #ccc;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+
+        .toggle-btn.active {
+            background: var(--accent-color);
+            color: #fff;
+            border-color: var(--accent-color);
+        }
+
+        /* --- 作品卡片通用 --- */
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        .card-image {
+            width: 100%;
+            background: #fcfcfc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .card-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            cursor: pointer;
+        }
+
+        .card-content {
+            padding: 15px;
+        }
+
+        .card-title {
+            line-height: 1.4;
+            margin: 0 0 8px 0;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .card-description {
+            font-size: 15px;
+            color: #666;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .tag {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background-color: rgba(var(--accent-color-rgb), 0.15) !important;
+            color: var(--accent-color) !important;
+            border: 1px solid rgba(var(--accent-color-rgb), 0.2);
+            margin-right: 5px;
+            display: inline-block;
+        }
+
+        /* --- 视图模式 --- */
+        #works-wrapper.grid-view {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        #works-wrapper.grid-view .card-image {
+            aspect-ratio: 3 / 4;
+        }
+
+        #works-wrapper.grid-view .card-description {
+            display: none;
+        }
+
+        #works-wrapper.list-view {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        #works-wrapper.list-view .card {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            padding: 15px;
+            border: none;
+            border-bottom: 1px solid var(--border-color);
+            background: none;
+            border-radius: 0;
+        }
+
+        #works-wrapper.list-view .card-image {
+            width: 140px;
+            height: 180px;
+            flex-shrink: 0;
+            margin-right: 25px;
+            border-radius: 6px;
+        }
+
+        #works-wrapper.list-view .card-content {
+            flex-grow: 1;
+            padding: 0;
+        }
+
+        /* --- 编辑组件 --- */
+        .toggle-pill {
+            position: relative;
+            width: 120px;
+            height: 32px;
+            background: #f0f0f0;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            border: 1px solid #ccc;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            width: 50%;
+            height: 100%;
+            background: var(--accent-color);
+            border-radius: 20px;
+            transition: 0.25s;
+            left: 0;
+        }
+
+        .toggle-option {
+            flex: 1;
+            text-align: center;
+            z-index: 1;
+            color: #666;
+            font-size: 12px;
+        }
+
+        .toggle-option.active {
+            color: white;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+        }
+
+        .overlay-content {
+            margin: auto;
+            display: block;
+            max-width: 90%;
+            max-height: 90%;
+            top: 50%;
+            left: 50%;
+            position: absolute;
+            transform: translate(-50%, -50%);
+        }
+
+        .edit-controls {
+            padding: 10px 0;
+            display: flex;
+            gap: 8px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="image-overlay" class="overlay">
+        <img class="overlay-content" id="expanded-image">
+    </div>
+
+    <div class="main-container">
+        <header class="paro-header">
+            <div id="header-edit-fields" class="hidden" style="margin-bottom: 20px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <input type="text" id="main-title-input" placeholder="输入大标题" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc;">
+                <input type="text" id="sub-title-input" placeholder="输入副标题" style="padding: 5px; border-radius: 4px; border: 1px solid #ccc;">
+                <input type="color" id="title-color-picker" title="选择标题颜色">
+                <label for="bg-upload" style="cursor: pointer; padding: 5px 12px; background: #fff; border: 1px solid #ccc; border-radius: 4px; font-size: 13px;">修改背景</label>
+                <input type="file" id="bg-upload" accept="image/*" style="display:none;">
+                <button id="add-card-btn" style="padding: 5px 15px; border-radius: 4px; border: none; background: var(--primary-color); color: white; cursor: pointer;">新增作品</button>
+            </div>
+
+            <h1 id="gallery-title">输入主页名称</h1>
+            <p id="gallery-subtitle">这里是副标题补充内容</p>
+        </header>
+
+        <div class="controls-bar">
+            <div class="view-toggle">
+                <button id="btn-grid" class="toggle-btn active">网格模式</button>
+                <button id="btn-list" class="toggle-btn">列表模式</button>
+            </div>
+
+            <div class="edit-toggle-container" style="display:flex; align-items:center; gap:15px;">
+                <div id="theme-picker-wrapper" class="hidden" style="display:flex; align-items:center; gap:5px;">
+                    <span style="font-size:12px; color:#666;">主题色:</span>
+                    <input type="color" id="theme-color-picker" value="#ffb7c5" style="border:none; width:25px; height:25px; cursor:pointer; background:none;">
+                </div>
+
+                <div class="edit-toggle" id="edit-toggle">
+                    <div class="toggle-pill">
+                        <div class="toggle-slider"></div>
+                        <span class="toggle-option active">浏览</span>
+                        <span class="toggle-option">编辑</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="works-wrapper" class="grid-view"></div>
+    </div>
+
+    <script>
+        let editMode = false;
+        let works = [];
+
+        // --- IndexedDB 初始化 ---
+        let db;
+        const DB_NAME = 'galleryDB';
+        const STORE_NAME = 'worksStore';
+
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, 1);
+                request.onerror = () => reject();
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve();
+                };
+                request.onupgradeneeded = (e) => {
+                    db = e.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME);
+                    }
+                };
+            });
+        }
+
+        function loadWorks() {
+            return new Promise((resolve) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const store = tx.objectStore(STORE_NAME);
+                const request = store.get('works');
+                request.onsuccess = () => resolve(request.result || []);
+                request.onerror = () => resolve([]);
+            });
+        }
+
+        function saveWorks() {
+            const tx = db.transaction(STORE_NAME, 'readwrite');
+            const store = tx.objectStore(STORE_NAME);
+            store.put(works, 'works');
+        }
+
+        // --- DOM 引用 ---
+        const wrapper = document.getElementById('works-wrapper');
+        const addCardBtn = document.getElementById('add-card-btn');
+        const titleEl = document.getElementById('gallery-title');
+        const subtitleEl = document.getElementById('gallery-subtitle');
+        const headerEditFields = document.getElementById('header-edit-fields');
+        const themeWrapper = document.getElementById('theme-picker-wrapper');
+        const themePicker = document.getElementById('theme-color-picker');
+
+        // --- 工具函数 ---
+        function hexToRgb(hex) {
+            if (!hex) return "255,183,197";
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            return `${r}, ${g}, ${b}`;
+        }
+
+        async function compressImage(base64Str, maxWidth = 1200, quality = 0.7) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.src = base64Str;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > maxWidth) {
+                        height = (maxWidth / width) * height;
+                        width = maxWidth;
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    resolve(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.onerror = () => resolve(base64Str);
+            });
+        }
+
+        // --- 核心逻辑 ---
+        window.onload = async () => {
+            await initDB();
+            works = await loadWorks();
+
+            // 加载持久化配置
+            const savedColor = localStorage.getItem('theme-color');
+            if (savedColor) {
+                themePicker.value = savedColor;
+                document.documentElement.style.setProperty('--accent-color', savedColor);
+                document.documentElement.style.setProperty('--accent-color-rgb', hexToRgb(savedColor));
+            }
+
+            const savedBg = localStorage.getItem('gallery-bg');
+            if (savedBg) document.body.style.backgroundImage = `url(${savedBg})`;
+
+            const savedMainT = localStorage.getItem('main-title');
+            if (savedMainT) {
+                titleEl.textContent = savedMainT;
+                document.getElementById('main-title-input').value = savedMainT;
+            }
+
+            const savedSubT = localStorage.getItem('sub-title');
+            if (savedSubT) {
+                subtitleEl.textContent = savedSubT;
+                document.getElementById('sub-title-input').value = savedSubT;
+            }
+
+            const savedTitleColor = localStorage.getItem('title-color');
+            if (savedTitleColor) {
+                titleEl.style.color = savedTitleColor;
+                document.getElementById('title-color-picker').value = savedTitleColor;
+            }
+
+            renderWorks();
+        };
+
+        function renderWorks() {
+            wrapper.innerHTML = works.length === 0 ?
+                '<p style="text-align:center; color:#999; width:100%; margin-top:50px;">暂无作品，切换到编辑模式添加吧</p>' :
+                '';
+
+            works.forEach((w, i) => {
+                const card = document.createElement('article');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="card-image"><img src="${w.img || ''}"></div>
+                    <div class="card-content">
+                        <h2 class="card-title">${w.title || '无题'}</h2>
+                        <p class="card-description">${w.desc || '暂无简介'}</p>
+                        <div>${(w.tags || []).map(t => `<span class="tag">${t}</span>`).join('')}</div>
+                        ${editMode ? `
+                        <div class="edit-controls">
+                            <button onclick="editCard(${i})">修改</button>
+                            <button onclick="deleteCard(${i})">删除</button>
+                        </div>` : ''}
+                    </div>
+                `;
+                wrapper.appendChild(card);
+            });
+        }
+
+        // 修改作品（上传优先）
+        function editCard(index) {
+            const w = works[index];
+
+            const imgInput = document.createElement('input');
+            imgInput.type = 'file';
+            imgInput.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = async (event) => {
+                    const compressedData = await compressImage(event.target.result);
+                    w.img = compressedData;
+                    renderWorks();
+                    saveWorks();
+                };
+                reader.readAsDataURL(file);
+            };
+            imgInput.click();
+
+            setTimeout(() => {
+                const newTitle = prompt('修改标题', w.title);
+                if (newTitle !== null) w.title = newTitle;
+
+                const newDesc = prompt('修改简介', w.desc);
+                if (newDesc !== null) w.desc = newDesc;
+
+                const tagString = (w.tags || []).join(';');
+                const newTags = prompt('请输入标签（用分号 ; 隔开）', tagString);
+                if (newTags !== null) {
+                    w.tags = newTags.split(';').map(t => t.trim()).filter(t => t !== '');
+                }
+
+                renderWorks();
+                saveWorks();
+            }, 100);
+        }
+
+        addCardBtn.onclick = () => {
+            const newIndex = works.length;
+            works.push({
+                title: '新作品',
+                desc: '点击修改填写简介',
+                tags: ['原创'],
+                img: ''
+            });
+            renderWorks();
+            editCard(newIndex);
+            saveWorks();
+        };
+
+        function deleteCard(index) {
+            if (confirm('确定要删除吗？')) {
+                works.splice(index, 1);
+                renderWorks();
+                saveWorks();
+            }
+        }
+
+        // --- 事件监听 ---
+        themePicker.oninput = (e) => {
+            const hex = e.target.value;
+            document.documentElement.style.setProperty('--accent-color', hex);
+            document.documentElement.style.setProperty('--accent-color-rgb', hexToRgb(hex));
+            localStorage.setItem('theme-color', hex);
+        };
+
+        const toggle = document.getElementById('edit-toggle');
+        const slider = document.querySelector('.toggle-slider');
+        const options = document.querySelectorAll('.toggle-option');
+
+        toggle.onclick = () => {
+            editMode = !editMode;
+            slider.style.left = editMode ? '50%' : '0%';
+            options[0].classList.toggle('active');
+            options[1].classList.toggle('active');
+            headerEditFields.classList.toggle('hidden');
+            themeWrapper.classList.toggle('hidden');
+            renderWorks();
+        };
+
+        document.getElementById('main-title-input').oninput = (e) => {
+            titleEl.textContent = e.target.value || "我的画廊";
+            localStorage.setItem('main-title', e.target.value);
+        };
+
+        document.getElementById('sub-title-input').oninput = (e) => {
+            subtitleEl.textContent = e.target.value || "副标题";
+            localStorage.setItem('sub-title', e.target.value);
+        };
+
+        document.getElementById('title-color-picker').oninput = (e) => {
+            titleEl.style.color = e.target.value;
+            localStorage.setItem('title-color', e.target.value);
+        };
+
+        document.getElementById('bg-upload').onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = async (event) => {
+                    const compressedBg = await compressImage(event.target.result, 1920, 0.6);
+                    document.body.style.backgroundImage = `url(${compressedBg})`;
+                    localStorage.setItem('gallery-bg', compressedBg);
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        document.getElementById('btn-grid').onclick = () => {
+            wrapper.className = 'grid-view';
+            document.getElementById('btn-grid').classList.add('active');
+            document.getElementById('btn-list').classList.remove('active');
+        };
+
+        document.getElementById('btn-list').onclick = () => {
+            wrapper.className = 'list-view';
+            document.getElementById('btn-list').classList.add('active');
+            document.getElementById('btn-grid').classList.remove('active');
+        };
+
+        const overlay = document.getElementById('image-overlay');
+        wrapper.onclick = (e) => {
+            if (e.target.tagName === 'IMG' && !editMode) {
+                overlay.style.display = 'block';
+                document.getElementById('expanded-image').src = e.target.src;
+            }
+        };
+        overlay.onclick = () => overlay.style.display = 'none';
+    </script>
+</body>
+
+</html>
